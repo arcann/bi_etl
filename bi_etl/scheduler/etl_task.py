@@ -859,7 +859,11 @@ class ETLTask(object):
         if self.log_file_name is None:
             self.log_file_name = self.name
         self.config.logging.setup_logging()
-        self.log_handler = self.config.logging.add_log_file_handler(log_file_prefix=self.log_file_name)
+        log_folder = self.config.logging.log_folder or ''
+        if log_folder != '':
+            self.log_handler = self.config.logging.add_log_file_handler(log_file_prefix=self.log_file_name)
+        else:
+            self.log.info('No file logging enabled')
 
         self.log_logging_level()
 

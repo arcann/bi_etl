@@ -148,6 +148,7 @@ class ParquetWriter(ETLComponent):
         self.column_names = list(schema.names)
         self.rows_written = 0
         self.trace_data = False
+        self.normalize_types = True
         self._buffer: List[Any] = []
         self._writer = pq.ParquetWriter(file_data, schema, compression=compression)
 
@@ -231,8 +232,16 @@ class ParquetWriter(ETLComponent):
         else:
             record = source_row
 
+        if self.normalize_types:
+            for col, value in list(record.items()):
+                if value is None:
+                    continue
+                field = self.schema.field(col)
+                if field.type == pa.string() and not isinstance(value, str):
+                    record[col] = str(value)
+
         if self.trace_data:
-            self.log.debug(f"{self} Raw row being inserted:\n{source_row}")
+            self.log.debug(f"{self} Raw row being inserted:\n{record}")
 
         self._buffer.append(record)
         self.rows_written += 1
