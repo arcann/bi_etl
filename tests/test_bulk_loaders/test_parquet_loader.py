@@ -29,24 +29,24 @@ class StubParquetLoader(ParquetBulkLoaderMixin, BulkLoader):
     def __init__(self):
         super().__init__()
         self.config = SimpleNamespace(temp_file_path=None)
-        self._init_parquet(chunk_size=10)
+        self._init_parquet(rows_per_file=10)
         self.loaded_table = None
         self.file_names: list[str] = []
-        self.rows_per_file: list[int] = []
+        self.rows_loaded_per_file: list[int] = []
         self.loaded_ids: list[int] = []
 
     def load_from_files(self, local_files, table_object, **kwargs) -> int:
         self.file_names = [os.path.basename(local_file) for local_file in local_files]
         tables = [pq.read_table(local_file) for local_file in local_files]
-        self.rows_per_file = [table.num_rows for table in tables]
+        self.rows_loaded_per_file = [table.num_rows for table in tables]
         self.loaded_table = tables[0]
         self.loaded_ids = [i for table in tables for i in table.column('id').to_pylist()]
-        return sum(self.rows_per_file)
+        return sum(self.rows_loaded_per_file)
 
 
 @pytest.fixture
 def parquet_loader():
-    return ParquetLoaderForTests(chunk_size=10)
+    return ParquetLoaderForTests(rows_per_file=10)
 
 
 class TestParquetSchemaGeneration:
@@ -166,7 +166,7 @@ class TestParquetLoadFromIterable:
 
         assert loader.load_from_iterable(self._rows(ROW_COUNT), FakeTable()) == ROW_COUNT
 
-        assert loader.rows_per_file == [CHUNK_SIZE, CHUNK_SIZE, ROW_COUNT - 2 * CHUNK_SIZE]
+        assert loader.rows_loaded_per_file == [CHUNK_SIZE, CHUNK_SIZE, ROW_COUNT - 2 * CHUNK_SIZE]
         assert loader.file_names == ['data_1.parquet.snappy', 'data_2.parquet.snappy', 'data_3.parquet.snappy']
 
     def test_exact_multiple_of_chunk_size_does_not_write_an_empty_file(self):
@@ -174,14 +174,14 @@ class TestParquetLoadFromIterable:
 
         assert loader.load_from_iterable(self._rows(2 * CHUNK_SIZE), FakeTable()) == 2 * CHUNK_SIZE
 
-        assert loader.rows_per_file == [CHUNK_SIZE, CHUNK_SIZE]
+        assert loader.rows_loaded_per_file == [CHUNK_SIZE, CHUNK_SIZE]
 
     def test_fewer_rows_than_chunk_size_write_one_file(self):
         loader = StubParquetLoader()
 
         assert loader.load_from_iterable(self._rows(3), FakeTable()) == 3
 
-        assert loader.rows_per_file == [3]
+        assert loader.rows_loaded_per_file == [3]
 
     def test_empty_iterable_loads_nothing(self):
         loader = StubParquetLoader()
@@ -198,8 +198,8 @@ class TestParquetLoadFromIterable:
 
         assert loader.loaded_ids == list(range(ROW_COUNT))
 
-    def test_default_chunk_size(self):
-        assert ParquetLoaderForTests().chunk_size == 500_000
+    def test_default_rows_per_file(self):
+        assert ParquetLoaderForTests().rows_per_file == 25_000
 
 
 
@@ -264,7 +264,7 @@ class TestRedshiftParquetUpload:
         assert not upload_threads_alive()
 
     def test_default_max_rows(self):
-        assert RedShiftS3ParquetBulk(s3_config()).s3_file_max_rows == 500_000
+        assert RedShiftS3ParquetBulk(s3_config()).rows_per_file == 25_000
 
     def test_empty_iterable(self, bucket, monkeypatch):
         loader = RedShiftS3ParquetBulk(s3_config(s3_file_max_rows=CHUNK_SIZE))
@@ -308,7 +308,7 @@ class TestDatabricksParquetUpload:
         assert not upload_threads_alive()
 
     def test_default_max_rows(self):
-        assert DatabricksS3ParquetBulkLoader(s3_config()).s3_file_max_rows == 500_000
+        assert DatabricksS3ParquetBulkLoader(s3_config()).rows_per_file == 25_000
 
     def test_empty_iterable(self, bucket):
         loader = DatabricksS3ParquetBulkLoader(s3_config(s3_file_max_rows=CHUNK_SIZE))

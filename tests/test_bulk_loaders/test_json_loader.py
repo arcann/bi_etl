@@ -53,7 +53,7 @@ class TestRedshiftJsonUpload:
         assert list(tmp_path.iterdir()) == []
 
     def test_default_max_rows(self):
-        assert RedShiftS3JSONBulk(s3_config()).s3_file_max_rows == 25000
+        assert RedShiftS3JSONBulk(s3_config()).rows_per_file == 25000
 
     def test_upload_starts_while_rows_are_still_being_written(self, bucket, monkeypatch):
         first_uploaded = threading.Event()

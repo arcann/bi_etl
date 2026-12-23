@@ -100,6 +100,7 @@ class DatabricksS3CsvBulkLoader(CsvBulkLoaderMixin, DatabricksS3Base):
         )
 
         self._init_csv(
+            rows_per_file=config.s3_file_max_rows,
             has_header=has_header,
             delimiter=delimiter,
             null_value=null_value,

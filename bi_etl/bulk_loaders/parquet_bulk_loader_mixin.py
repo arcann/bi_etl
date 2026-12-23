@@ -11,11 +11,19 @@ from bi_etl.components.parquet_writer import ParquetWriter, build_parquet_schema
 from bi_etl.components.row.row import Row
 
 if TYPE_CHECKING:
+    from bi_etl.bulk_loaders.bulk_loader import BulkLoader
+    from bi_etl.bulk_loaders.s3_bulk_load_config import S3_Bulk_Loader_Config
     from bi_etl.components.table import Table
     from bi_etl.scheduler.etl_task import ETLTask
 
+    # Tells type checkers that this mixin is always combined with BulkLoader (log, rows_per_file, etc.).
+    # At runtime the mixin is a plain class, so the MRO of the concrete loaders is not affected.
+    _MixinBase = BulkLoader
+else:
+    _MixinBase = object
 
-class ParquetBulkLoaderMixin:
+
+class ParquetBulkLoaderMixin(_MixinBase):
     """Mixin providing Parquet schema generation, file writing, and loading.
 
     Subclasses must call :meth:`_init_parquet` from their ``__init__`` to set
@@ -38,6 +46,9 @@ class ParquetBulkLoaderMixin:
        since the correct value is loader-specific, not generic to Parquet.
     """
 
+    # Set by the concrete loader. BulkLoader does not define it.
+    config: S3_Bulk_Loader_Config
+
     PARQUET_COMPRESSION = 'SNAPPY'
 
     DEFAULT_ROWS_PER_FILE = 25_000
@@ -55,6 +66,7 @@ class ParquetBulkLoaderMixin:
             Maximum number of rows in each Parquet file.
         """
         if rows_per_file is not None:
+            assert isinstance(rows_per_file, int)
             self.rows_per_file = rows_per_file
         else:
             self.rows_per_file = self.DEFAULT_ROWS_PER_FILE
@@ -122,6 +134,7 @@ class ParquetBulkLoaderMixin:
             Number of rows in the file.
         """
         writer.close()
+        assert writer.file_path is not None, 'Parquet bulk load files are always opened by path'
         self.log.debug(f"Closed bulk load file {file_number}: {writer.file_path}")
         self._queue_file_for_upload(writer.file_path)
         return writer.rows_written

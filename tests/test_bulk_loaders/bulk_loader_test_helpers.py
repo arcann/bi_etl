@@ -321,9 +321,9 @@ class CsvLoaderForTests(CsvBulkLoaderMixin, BulkLoader):
 class ParquetLoaderForTests(ParquetBulkLoaderMixin, BulkLoader):
     """Minimal concrete loader that exposes the Parquet helpers for testing."""
 
-    def __init__(self, chunk_size: int = 500_000):
+    def __init__(self, rows_per_file: int | None = None):
         super().__init__()
-        self._init_parquet(chunk_size=chunk_size)
+        self._init_parquet(rows_per_file=rows_per_file)
 
     load_from_files = _NoLoadMixin.load_from_files
 

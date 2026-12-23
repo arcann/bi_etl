@@ -30,7 +30,7 @@ class RedShiftS3ParquetBulk(ParquetBulkLoaderMixin, RedShiftS3Base):
             config=config,
         )
 
-        self._init_parquet()
+        self._init_parquet(rows_per_file=config.s3_file_max_rows)
         self.lines_scanned_modifier = 0
 
     @property

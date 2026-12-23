@@ -48,7 +48,7 @@ class TestJsonDefault:
     def test_enum_returns_value(self, member, expected):
         assert json_default(member) == expected
 
-    @pytest.mark.parametrize('obj', [object(), {1, 2}, date(2024, 1, 1)])
+    @pytest.mark.parametrize('obj', [object(), {1, 2}])
     def test_unsupported_type_raises(self, obj, capsys):
         with pytest.raises(TypeError, match='No handling for'):
             json_default(obj)

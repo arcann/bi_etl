@@ -12,11 +12,19 @@ from bi_etl.components.row.row import Row
 from bi_etl.timer import Timer
 
 if TYPE_CHECKING:
+    from bi_etl.bulk_loaders.bulk_loader import BulkLoader
+    from bi_etl.bulk_loaders.s3_bulk_load_config import S3_Bulk_Loader_Config
     from bi_etl.components.table import Table
     from bi_etl.scheduler.etl_task import ETLTask
 
+    # Tells type checkers that this mixin is always combined with BulkLoader (log, rows_per_file, etc.).
+    # At runtime the mixin is a plain class, so the MRO of the concrete loaders is not affected.
+    _MixinBase = BulkLoader
+else:
+    _MixinBase = object
 
-class AvroBulkLoaderMixin:
+
+class AvroBulkLoaderMixin(_MixinBase):
     """
     Mixin providing Avro schema generation, chunk writing, codec setup, and loading.
 
@@ -40,6 +48,9 @@ class AvroBulkLoaderMixin:
            def needs_all_columns(self):
                return False
     """
+
+    # Set by the concrete loader. BulkLoader does not define it.
+    config: S3_Bulk_Loader_Config
 
     # Benchmark shows that 250,000 is slightly faster but only for 1M+ row tables.
     # Smaller tables would then not benefit from any cross file parallel processing
@@ -104,6 +115,7 @@ class AvroBulkLoaderMixin:
     def _finish_avro_chunk(self, writer: AvroWriter, file_number: int) -> int:
         """Close *writer*, then queue its file for upload. Returns the number of rows in the file."""
         writer.close()
+        assert writer.file_path is not None, 'Avro bulk load files are always opened by path'
         self.log.debug(f"Closed bulk load chunk {file_number}: {writer.file_path}")
         self._queue_file_for_upload(writer.file_path)
         return writer.rows_written

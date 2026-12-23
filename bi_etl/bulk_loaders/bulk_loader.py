@@ -33,7 +33,14 @@ class BulkLoader(ABC):
             self,
             rows_per_file: int | None = None
     ):
-        """Create the logger and the empty set of values to redact from logged messages."""
+        """
+        Create the logger and the empty set of values to redact from logged messages.
+
+        Parameters
+        ----------
+        rows_per_file:
+            Maximum number of rows to write to each file. Defaults to :attr:`DEFAULT_ROWS_PER_FILE`.
+        """
         self.log = logging.getLogger(f"{self.__class__.__module__}.{self.__class__.__name__}")
         self._redact_values = set()
         if rows_per_file is not None:
@@ -82,7 +89,7 @@ class BulkLoader(ABC):
         )
 
     @property
-    def needs_all_columns(self):
+    def needs_all_columns(self) -> bool:
         """
         True if the rows passed to the loader must contain every column of the target table, in table order.
 

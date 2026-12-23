@@ -12,11 +12,19 @@ from bi_etl.components.row.row import Row
 from bi_etl.timer import Timer
 
 if TYPE_CHECKING:
+    from bi_etl.bulk_loaders.bulk_loader import BulkLoader
+    from bi_etl.bulk_loaders.s3_bulk_load_config import S3_Bulk_Loader_Config
     from bi_etl.components.table import Table
     from bi_etl.scheduler.etl_task import ETLTask
 
+    # Tells type checkers that this mixin is always combined with BulkLoader (log, rows_per_file, etc.).
+    # At runtime the mixin is a plain class, so the MRO of the concrete loaders is not affected.
+    _MixinBase = BulkLoader
+else:
+    _MixinBase = object
 
-class CsvBulkLoaderMixin:
+
+class CsvBulkLoaderMixin(_MixinBase):
     """Mixin providing CSV chunk writing, compression setup, and loading.
 
     Subclasses must call :meth:`_init_csv` from their ``__init__`` to
@@ -30,6 +38,9 @@ class CsvBulkLoaderMixin:
        must list ``CsvBulkLoaderMixin`` *before* :class:`BulkLoader` (or
        any base deriving from it) in their own bases.
     """
+    # Set by the concrete loader. BulkLoader does not define it.
+    config: S3_Bulk_Loader_Config
+
     DEFAULT_ROWS_PER_FILE = 25_000
 
     def _init_csv(

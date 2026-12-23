@@ -236,9 +236,13 @@ class ParquetWriter(ETLComponent):
             for col, value in list(record.items()):
                 if value is None:
                     continue
-                field = self.schema.field(col)
-                if field.type == pa.string() and not isinstance(value, str):
-                    record[col] = str(value)
+                try:
+                    field = self.schema.field(col)
+                    if field.type == pa.string() and not isinstance(value, str):
+                        record[col] = str(value)
+                except KeyError:
+                    # Extra columns are ignored
+                    pass
 
         if self.trace_data:
             self.log.debug(f"{self} Raw row being inserted:\n{record}")

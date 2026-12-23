@@ -85,7 +85,7 @@ class DatabricksS3ParquetBulkLoader(ParquetBulkLoaderMixin, DatabricksS3Base):
             source_alias=source_alias,
         )
 
-        self._init_parquet()
+        self._init_parquet(rows_per_file=config.s3_file_max_rows)
 
     def _get_copy_into_sql(
             self,
