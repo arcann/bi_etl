@@ -143,9 +143,11 @@ class ETLTask(object):
     def dagster_group_name(cls, **kwargs) -> Optional[str]:
         """
         group_name (Optional[str]): A string name used to organize multiple assets into groups.
+
         If not provided try these defaults in this order:
-          - The asset key prefix will be used
-          - The name "default" is used.
+
+        - The asset key prefix will be used
+        - The name "default" is used.
         """
         key_prefix = cls.dagster_key_prefix()
         if len(key_prefix) <= 1:
@@ -282,8 +284,8 @@ class ETLTask(object):
         """
         Build a dagster asset for this ETLTask class.
         Note: The load method can capture and return results to dagster using the
-              dagster_results member of the instance.  Those will be passed to jobs for assets
-              that depend on this asset.
+        dagster_results member of the instance.  Those will be passed to jobs for assets
+        that depend on this asset.
 
         Parameters
         ----------

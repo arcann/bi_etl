@@ -58,13 +58,21 @@ autodoc_default_options = {
     'exclude-members': '__weakref__',
 }
 
+# Render the numpy "Attributes" sections of docstrings as a "Variables" field list instead of as separate
+# attribute entries. The properties, pydantic fields and enum members that those sections describe are
+# also documented by autodoc (:members:), so separate entries are each described twice
+# ("duplicate object description" warnings).
+napoleon_use_ivar = True
+
 # suppress_warnings = [
 #     'epub.duplicated_toc_entry',
 # ]
 
 intersphinx_mapping = {
     'python': ('https://docs.python.org/3', None),
-    'sqlalchemy': ('http://docs.sqlalchemy.org/en/latest', None),
+    # Match the SQLAlchemy version that is installed (1.4). The docstrings that bi_etl inherits from
+    # MetaData.bind and MetaData.reflect refer to labels that only exist in the 1.4 docs ("latest" is 2.x).
+    'sqlalchemy': ('https://docs.sqlalchemy.org/en/14', None),
   }
 
 # Add any paths that contain templates here, relative to this directory.
@@ -396,3 +404,23 @@ def rst_link_transform(docname):
     if docname in ('', 'index'):
         return 'Home'
     return docname.title()
+
+
+# Inherited members whose docstrings come from pydantic and the builtin int (for the IntEnum classes)
+# and are not valid reStructuredText, which gives warnings on every page that inherits them.
+SKIP_INHERITED_MEMBER_NAMES = {'model_json_schema', 'from_bytes', 'to_bytes'}
+
+
+def skip_problem_inherited_members(app, what, name, obj, skip, options):
+    """
+    Skip the members in `SKIP_INHERITED_MEMBER_NAMES` unless they are defined by bi_etl itself.
+    """
+    if name in SKIP_INHERITED_MEMBER_NAMES:
+        module_name = getattr(obj, '__module__', None) or ''
+        if not module_name.startswith('bi_etl'):
+            return True
+    return None
+
+
+def setup(app):
+    app.connect('autodoc-skip-member', skip_problem_inherited_members)

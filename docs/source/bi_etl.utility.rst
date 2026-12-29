@@ -7,6 +7,7 @@ Subpackages
 .. toctree::
    :maxdepth: 1
 
+   bi_etl.utility.dagster_utils
    bi_etl.utility.postgresql
    bi_etl.utility.sql_server
 
@@ -20,6 +21,7 @@ Submodules
    bi_etl.utility.bcp_helpers
    bi_etl.utility.case_insensitive_set
    bi_etl.utility.copy_table_data
+   bi_etl.utility.json
    bi_etl.utility.line_counter
    bi_etl.utility.logging_helpers
    bi_etl.utility.package_root
@@ -31,5 +33,5 @@ Module contents
 
 .. automodule:: bi_etl.utility
    :members:
-   :show-inheritance:
    :undoc-members:
+   :show-inheritance:

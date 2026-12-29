@@ -1,0 +1,30 @@
+# Per-module customizations for the generated API pages (bi_etl.*.rst).
+#
+# docs/gen_api.py regenerates the pages with sphinx-apidoc and then applies the options below
+# to the matching ".. automodule::" directive, so the customizations survive regeneration.
+# (docs/gen_api.py is the same file as in the other packages. Keep them identical.)
+#
+# Each table is named after the module (the name used in the automodule directive).
+# Each key is an automodule option name (without the colons):
+#   key = true        ->  adds the flag option       (":no-index:")
+#   key = "a, b"      ->  adds/replaces a valued one (":exclude-members: a, b")
+#   key = false       ->  removes an option apidoc generated (":undoc-members:")
+#
+# The [_settings] table holds the general settings:
+#   short_toctree_labels = true   ->  list toctree entries as "mod <pkg.mod>" instead of "pkg.mod" (default false)
+#   exclude = ["sub/mod.py"]      ->  files/folders (fnmatch patterns relative to the package folder) to leave out of the docs
+
+[_settings]
+# notifier_retry.py is unfinished: it can't be imported (notifiers_config is not defined) and nothing uses it.
+# Remove this once it works.
+exclude = ["notifiers/notifier_retry.py"]
+#
+# Subclasses inherit nested classes / class attribute aliases (autodoc inherited-members). The inherited class keeps the
+# name of the class that defines it, so the subclass page describes it a second time ("duplicate object description").
+# They stay documented on the page of the class that defines them.
+# (The duplicates caused by numpy "Attributes" sections are handled globally: see napoleon_use_ivar in source/conf.py.)
+["bi_etl.components.hst_table"]
+exclude-members = "DeleteMethod, InsertMethod, UpdateMethod"
+
+["bi_etl.boto3_helper.s3"]
+exclude-members = "CompareResult, OverwriteModes"

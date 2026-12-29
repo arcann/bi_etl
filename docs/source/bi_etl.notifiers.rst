@@ -18,5 +18,5 @@ Module contents
 
 .. automodule:: bi_etl.notifiers
    :members:
-   :show-inheritance:
    :undoc-members:
+   :show-inheritance:
