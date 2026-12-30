@@ -6,11 +6,19 @@ from config_wrangler.config_templates.credentials import Credentials
 
 import bi_etl.config.notifiers_config as notifiers_config
 from bi_etl.notifiers.notifier_base import NotifierBase, NotifierAttachment
+from bi_etl.notifiers.notifier_retry import NotifierRetryMixin
 
 
-class Slack(NotifierBase):
+class Slack(NotifierRetryMixin, NotifierBase):
+    """
+    Send notifications to a Slack channel.
+
+    Notifications that fail to be delivered are retried in the background
+    (see :class:`~bi_etl.notifiers.notifier_retry.NotifierRetryMixin`)
+    unless ``retry_enabled`` is False in the :class:`~bi_etl.config.notifiers_config.SlackNotifier` config section.
+    """
     def __init__(self, config_section: notifiers_config.SlackNotifier, *, name: Optional[str] = None):
-        super().__init__(name=name)
+        super().__init__(name=name, retry_enabled=config_section.retry_enabled)
         self.config_section = config_section
 
         try:
@@ -105,15 +113,30 @@ class Slack(NotifierBase):
             else:
                 raise
 
-    def send(
+    def _raw_send(
             self,
             subject: str,
             message: str,
             sensitive_message: str = None,
             attachment: Optional[NotifierAttachment] = None,
-            throw_exception: bool = False,
             **kwargs
     ):
+        """
+        Post a notification to the Slack channel. Called by ``send`` (see the notifier retry mixin).
+
+        Parameters
+        ----------
+        subject:
+            Subject of the notification.
+        message:
+            Message text.
+        sensitive_message:
+            Optional additional message. Only posted if ``include_sensitive`` is True in the config.
+        attachment:
+            Not used by this notifier.
+        **kwargs
+            Not used by this notifier. A warning is logged if any are provided.
+        """
         self.warn_kwargs(**kwargs)
         # Clear the status timestamp so that we create a new status message below this non-status message
         self._status_ts = None

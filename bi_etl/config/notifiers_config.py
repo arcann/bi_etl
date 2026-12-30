@@ -25,6 +25,24 @@ class LogNotifierConfig(NotifierConfigBase):
     include_sensitive: bool = True
 
 
+class RetryableNotifierConfig(NotifierConfigBase):
+    """
+    Base for the config sections of notifiers that use
+    :class:`~bi_etl.notifiers.notifier_retry.NotifierRetryMixin`.
+    """
+
+    retry_enabled: bool = True
+    """
+    Retry notifications that fail to be delivered, in a background thread.
+
+    If True (the default), a send that fails is queued and retried instead of raising an exception.
+    While any notification is waiting to be retried, new notifications are queued behind it
+    so that they are delivered in order. When the program exits, the retries continue for a short time.
+
+    If False, every notification is sent immediately and an exception is raised if that fails.
+    """
+
+
 # noinspection PyPep8Naming
 class SMTP_Notifier(NotifierConfigBase, Credentials):
     notifier_class: str = 'bi_etl.notifiers.email.Email'
@@ -36,7 +54,7 @@ class SMTP_Notifier(NotifierConfigBase, Credentials):
     distro_list: List[str]
 
 
-class SlackNotifier(NotifierConfigBase):
+class SlackNotifier(RetryableNotifierConfig):
     notifier_class: str = 'bi_etl.notifiers.slack.Slack'
     channel: str
     token: Optional[str] = None
@@ -99,7 +117,7 @@ class SlackNotifier(NotifierConfigBase):
     _private_value_atts: Set[str] = PrivateAttr(default_factory=lambda: {'token'})
 
 
-class JiraNotifier(NotifierConfigBase, Credentials):
+class JiraNotifier(RetryableNotifierConfig, Credentials):
     notifier_class: str = 'bi_etl.notifiers.jira.Jira'
     server: str
     """

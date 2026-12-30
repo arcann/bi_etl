@@ -5,12 +5,20 @@ from typing import Optional, List, Dict, Any, Iterable
 
 import bi_etl.config.notifiers_config as notifiers_config
 from bi_etl.notifiers.notifier_base import NotifierBase, NotifierAttachment
+from bi_etl.notifiers.notifier_retry import NotifierRetryMixin
 
 
-class Jira(NotifierBase):
+class Jira(NotifierRetryMixin, NotifierBase):
+    """
+    Create (or update) Jira issues for notifications.
+
+    Notifications that fail to be delivered are retried in the background
+    (see :class:`~bi_etl.notifiers.notifier_retry.NotifierRetryMixin`)
+    unless ``retry_enabled`` is False in the :class:`~bi_etl.config.notifiers_config.JiraNotifier` config section.
+    """
 
     def __init__(self, config_section: notifiers_config.JiraNotifier, *, name: Optional[str] = None):
-        super().__init__(name=name)
+        super().__init__(name=name, retry_enabled=config_section.retry_enabled)
         self.config_section = config_section
 
         # On-instance import since jira is an optional requirement
@@ -331,6 +339,9 @@ class Jira(NotifierBase):
         """
         Log a Jira issue
 
+        If it can't be delivered, it is retried in the background
+        (see :meth:`bi_etl.notifiers.notifier_retry.NotifierRetryMixin.send`).
+
         To use special formatting codes please see
         https://jira.atlassian.com/secure/WikiRendererHelpAction.jspa?section=all
 
@@ -339,6 +350,7 @@ class Jira(NotifierBase):
         :param sensitive_message:
         :param attachment:
         :param throw_exception:
+            True to raise the exception if a synchronous send fails instead of queuing it for retry.
         :param labels:  Optional list of labels to apply to the issue. Only used for new issues.
         :param priority:  Optional priority apply to the issue. Only used for new issues.
         :param custom_fields:
@@ -349,6 +361,40 @@ class Jira(NotifierBase):
             This is useful if you change the subject value but want to be able to find
             existing issues with the old name.
         :return:
+        :raises ValueError: If subject is None. This is raised immediately and is never retried.
+        """
+        if subject is None:
+            # Checked here as well as in _raw_send because a retry can't fix this
+            raise ValueError(f"Jira notifier requires a valid subject. Message was {message}")
+        super().send(
+            subject,
+            message,
+            sensitive_message,
+            attachment,
+            throw_exception,
+            labels=labels,
+            priority=priority,
+            custom_fields=custom_fields,
+            subject_alternates=subject_alternates,
+            **kwargs
+        )
+
+    def _raw_send(
+            self,
+            subject: str,
+            message: str,
+            sensitive_message: str = None,
+            attachment: Optional[NotifierAttachment] = None,
+            labels: Optional[List[str]] = None,
+            priority: Optional[str] = None,
+            custom_fields: Optional[Dict[str, Any]] = None,
+            subject_alternates: Optional[Iterable[str]] = None,
+            **kwargs
+    ):
+        """
+        Create or update the Jira issue. Called by :meth:`send` (see the notifier retry mixin).
+
+        See :meth:`send` for the parameters.
         """
         self.warn_kwargs(**kwargs)
         if subject is None:

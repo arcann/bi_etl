@@ -1,13 +1,49 @@
+import copy
 import email
 import email.message
 import re
 import smtplib
 from email.mime.application import MIMEApplication
+from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import Optional, Union
 
 import bi_etl.config.notifiers_config as notifiers_config
 from bi_etl.notifiers.notifier_base import NotifierBase, NotifierException, NotifierAttachment
+
+
+def _as_mixed_multipart(message: email.message.Message) -> email.message.Message:
+    """
+    Get a message that attachments can be added to.
+
+    Attachments can only be attached to a ``multipart/mixed`` message. A message that is already one is returned
+    as is. Any other message (for example plain text, or ``multipart/alternative`` with text and html versions)
+    becomes the first part of a new ``multipart/mixed`` message. The headers that address and describe the message
+    (Subject, To, Sender, etc.) are moved to the new message. The ``Content-*`` headers stay with the original.
+
+    Parameters
+    ----------
+    message:
+        The message that is to have an attachment.
+
+    Returns
+    -------
+    email.message.Message
+        A ``multipart/mixed`` message. It is the original message if that was already one.
+    """
+    if message.get_content_type() == 'multipart/mixed':
+        return message
+
+    # The body is a copy so that the headers that are moved are not removed from the caller's message
+    body = copy.deepcopy(message)
+    wrapper = MIMEMultipart('mixed')
+    for name, value in list(message.items()):
+        lower_name = name.lower()
+        if not lower_name.startswith('content-') and lower_name != 'mime-version':
+            wrapper[name] = value
+            del body[name]
+    wrapper.attach(body)
+    return wrapper
 
 
 class Email(NotifierBase):
@@ -72,7 +108,10 @@ class Email(NotifierBase):
                 message['To'] = ','.join(to_addresses)
 
             if attachment is not None:
-                message.attach(MIMEApplication(attachment.bytes_content, Name=attachment.filename))
+                message = _as_mixed_multipart(message)
+                attachment_part = MIMEApplication(attachment.bytes_content, Name=attachment.filename)
+                attachment_part.add_header('Content-Disposition', 'attachment', filename=attachment.filename)
+                message.attach(attachment_part)
 
             gateway = self.config_section.gateway_host or ''
             gateway_port = self.config_section.gateway_port
